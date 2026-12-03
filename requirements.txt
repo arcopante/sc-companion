@@ -1,0 +1,5 @@
+# Dependencias de sc-companion
+grpcio>=1.60
+protobuf>=4.25
+mss>=9.0
+PySide6>=6.6

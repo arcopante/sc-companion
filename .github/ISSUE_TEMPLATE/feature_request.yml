@@ -1,0 +1,40 @@
+name: Feature request
+description: Proponer una mejora o funcionalidad
+title: "[feat] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe la idea y el problema que resuelve.
+  - type: textarea
+    id: problema
+    attributes:
+      label: ¿Qué problema resuelve?
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Propuesta
+      description: ¿Cómo te gustaría que funcionara?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      options:
+        - Telemetría / HUD
+        - Barra de botones / acciones
+        - Minería (OCR)
+        - Overlay / ventana
+        - Logs del juego
+        - Documentación
+        - Otro
+    validations:
+      required: true
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas consideradas

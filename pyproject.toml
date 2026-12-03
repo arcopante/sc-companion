@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sc-companion"
+version = "0.1.0"
+description = "Companion multiplataforma para Star Citizen (telemetría oficial + barra de acciones)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "grpcio>=1.60",
+    "protobuf>=4.25",
+    "mss>=9.0",
+    "PySide6>=6.6",
+]
+
+[project.scripts]
+sc-companion = "sc_companion.app:run"
+
+[tool.setuptools.packages.find]
+include = ["sc_companion*"]
+
+[tool.setuptools.package-data]
+"sc_companion.data" = ["*.json"]

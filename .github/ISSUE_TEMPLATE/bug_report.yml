@@ -1,0 +1,51 @@
+name: Bug report
+description: Reportar un fallo de sc-companion
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por reportar. Cuanta más información, mejor.
+        No incluyas claves, tokens ni datos personales.
+  - type: textarea
+    id: descripcion
+    attributes:
+      label: Descripción del fallo
+      description: ¿Qué ocurre y qué esperabas que ocurriera?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduccion
+    attributes:
+      label: Pasos para reproducir
+      placeholder: |
+        1. Abrir sc-companion con ...
+        2. Pulsar ...
+        3. Ver el error ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de sc-companion
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: so
+    attributes:
+      label: Sistema operativo
+      options:
+        - Windows
+        - Linux (X11)
+        - Linux (Wayland)
+        - Otro
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs o capturas
+      description: Pega la salida con `--verbose` si es posible.
+      render: shell
