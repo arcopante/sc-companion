@@ -1,1 +1,0 @@
-Roberts Space Industries, la compañia del juego Star Citizen ha sacado una API que permite crear aplicaciones que se conectan y se pueden obtener datos, etc. Quiero realizar un software, pero primero tenemos que ver esa API. Puedes buscarla y generar un documento para posteriormente desarrollar el software que deseo?
