@@ -40,7 +40,8 @@
       "name": "Companion",
       "buttons": [
         { "label": "Escanear", "icon": "🔎", "internal": "scan" },
-        { "label": "Refinería", "icon": "⛏", "internal": "refinery" }
+        { "label": "Refinería", "icon": "⛏", "internal": "refinery" },
+        { "label": "HUD", "icon": "📊", "internal": "hud" }
       ]
     }
   ]

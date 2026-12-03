@@ -85,5 +85,102 @@ class WireTests(unittest.TestCase):
         self.assertAlmostEqual(snap.player.health_max, 100.0, places=3)
 
 
+class DecoderExpandedTests(unittest.TestCase):
+    def test_extended_vehicle_fields(self) -> None:
+        gauge = _f32(1, 1.5) + _f32(2, 4.0)
+        boost = (
+            encode_int(1, 1)
+            + _f32(2, 0.5)
+            + _f32(3, 0.8)
+            + encode_int(4, 1)
+        )
+        instruments = (
+            _f32(1, 123.0)
+            + _f32(2, 0.62)
+            + _f32(3, 0.31)
+            + _msg(4, gauge)
+            + _msg(5, boost)
+            + _f32(6, 1234.0)
+            + _f32(7, 100.0)
+            + _f32(8, -3.5)
+            + _f32(9, 0.9)
+            + _f32(10, 270.0)
+        )
+        flight_state = encode_int(1, 1) + encode_int(2, 1) + encode_int(3, 0)
+        flight = _msg(1, flight_state) + _msg(3, instruments)
+        power = _msg(1, b"") + _msg(2, b"")
+        shields = _f32(1, 0.75)
+        hull = _f32(1, 80.0) + _f32(2, 100.0)
+        state = (
+            encode_string(1, "Hornet")
+            + encode_string(2, "ANVL_Hornet")
+            + encode_string(3, "Anvil")
+            + encode_string(4, "Fighter")
+            + _msg(8, flight)
+            + _msg(9, power)
+            + _msg(10, shields)
+            + _msg(11, hull)
+        )
+        raw = _msg(3, _msg(2, state))
+
+        snap = TelemetrySnapshot()
+        decode_frame(raw, snap)
+        v = snap.vehicle
+        self.assertEqual(v.name, "Hornet")
+        self.assertEqual(v.manufacturer, "Anvil")
+        self.assertEqual(v.vehicle_type, "Fighter")
+        self.assertAlmostEqual(v.hydrogen_fuel, 0.62, places=3)
+        self.assertAlmostEqual(v.boost_output or 0.0, 0.5, places=3)
+        self.assertAlmostEqual(v.boost_reserves or 0.0, 0.8, places=3)
+        self.assertTrue(v.boost_engaged)
+        self.assertAlmostEqual(v.altitude or 0.0, 1234.0, places=3)
+        self.assertAlmostEqual(v.radar_altitude or 0.0, 100.0, places=3)
+        self.assertAlmostEqual(v.vertical_speed or 0.0, -3.5, places=3)
+        self.assertAlmostEqual(v.atmospheric_density or 0.0, 0.9, places=3)
+        self.assertAlmostEqual(v.heading or 0.0, 270.0, places=3)
+        self.assertTrue(v.landed)
+        self.assertTrue(v.gear)
+        self.assertFalse(v.vtol)
+        self.assertEqual(v.power_groups, ["powerplants", "engines"])
+        self.assertAlmostEqual(v.shields_level or 0.0, 0.75, places=3)
+        self.assertAlmostEqual(v.health_current or 0.0, 80.0, places=3)
+
+    def test_extended_actor_fields(self) -> None:
+        vitals = (
+            _msg(1, _f32(1, 90.0) + _f32(2, 100.0))
+            + _msg(2, _f32(1, 95.0) + _f32(2, 100.0))
+            + _msg(3, _f32(1, 40.0) + _f32(2, 100.0))
+            + _f32(6, 72.0)
+        )
+        actor_state = (
+            encode_string(1, "EVA")
+            + encode_string(2, "Pilot")
+            + encode_string(3, "Seat 1")
+            + encode_int(4, 250000)
+        )
+        actor = _msg(1, vitals) + _msg(2, actor_state)
+        raw = _msg(6, actor)
+
+        snap = TelemetrySnapshot()
+        decode_frame(raw, snap)
+        p = snap.player
+        self.assertAlmostEqual(p.oxygen_current or 0.0, 95.0, places=3)
+        self.assertAlmostEqual(p.hunger_current or 0.0, 40.0, places=3)
+        self.assertAlmostEqual(p.heart_rate or 0.0, 72.0, places=3)
+        self.assertEqual(p.locomotion, "EVA")
+        self.assertEqual(p.crew_role, "Pilot")
+        self.assertEqual(p.seat_name, "Seat 1")
+        self.assertEqual(p.uec_balance, 250000)
+
+    def test_absent_optional_fields_stay_none(self) -> None:
+        raw = _msg(3, _msg(2, _msg(8, _msg(3, _f32(1, 10.0)))))
+        snap = TelemetrySnapshot()
+        decode_frame(raw, snap)
+        self.assertAlmostEqual(snap.vehicle.speed, 10.0, places=3)
+        self.assertIsNone(snap.vehicle.altitude)
+        self.assertIsNone(snap.vehicle.shields_level)
+        self.assertIsNone(snap.player.oxygen_current)
+
+
 if __name__ == "__main__":
     unittest.main()

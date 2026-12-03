@@ -103,10 +103,25 @@ def find_submessage(buf: bytes, field_number: int) -> bytes | None:
 
 def find_float(buf: bytes, field_number: int, default: float = 0.0) -> float:
     """Devuelve el último float (fixed32) con ese número."""
-    result = default
+    value = find_float_opt(buf, field_number)
+    return default if value is None else value
+
+
+def find_float_opt(buf: bytes, field_number: int) -> float | None:
+    """Como :func:`find_float`, pero ``None`` si el campo no está presente."""
+    result = None
     for number, wire_type, value in iter_fields(buf):
         if number == field_number and wire_type == WIRE_32BIT:
             result = struct.unpack("<f", value)[0]  # type: ignore[arg-type]
+    return result
+
+
+def find_bool_opt(buf: bytes, field_number: int) -> bool | None:
+    """Devuelve el último bool (varint) con ese número."""
+    result = None
+    for number, wire_type, value in iter_fields(buf):
+        if number == field_number and wire_type == WIRE_VARINT:
+            result = bool(value)
     return result
 
 

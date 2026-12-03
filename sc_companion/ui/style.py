@@ -54,3 +54,70 @@ QFrame#sep {
     border: none;
 }
 """
+
+HUD_STYLE = """
+QFrame#hudPanel {
+    background-color: rgba(14, 16, 22, 225);
+    border: 1px solid rgba(120, 140, 180, 90);
+    border-radius: 12px;
+}
+QLabel#hudDot {
+    font-size: 12px;
+    color: #666c7a;
+}
+QLabel#hudName {
+    color: #eef2fa;
+    font-size: 15px;
+    font-weight: 600;
+}
+QLabel#hudSubtitle {
+    color: #7f8aa3;
+    font-size: 10px;
+}
+QLabel#hudSpeed {
+    color: #f5f8ff;
+    font-size: 34px;
+    font-weight: 300;
+}
+QLabel#hudUnit {
+    color: #7f8aa3;
+    font-size: 11px;
+    padding-bottom: 7px;
+}
+QLabel#hudBadge {
+    color: #38bdf8;
+    font-size: 9px;
+    letter-spacing: 1px;
+}
+QLabel#hudCaption {
+    color: #7f8aa3;
+    font-size: 10px;
+    letter-spacing: 1px;
+}
+QLabel#hudValue {
+    color: #cfd6e4;
+    font-size: 10px;
+}
+QLabel#hudData {
+    color: #e6ebf5;
+    font-size: 11px;
+}
+QLabel#hudFooter {
+    color: #6f7a90;
+    font-size: 9px;
+}
+QPushButton#hudQuit {
+    background: transparent;
+    color: #8a93a6;
+    border: none;
+    font-size: 12px;
+}
+QPushButton#hudQuit:hover {
+    color: #ff6b6b;
+}
+QProgressBar#hudBar {
+    background-color: rgba(60, 68, 86, 140);
+    border: none;
+    border-radius: 4px;
+}
+"""

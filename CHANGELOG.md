@@ -6,6 +6,24 @@ versionado [SemVer](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
+### Añadido
+
+- HUD flotante ampliado: escudos, casco, boost, altitud, altura radar, velocidad
+  vertical, rumbo, densidad atmosférica y vitals del jugador (O₂, hambre, sed,
+  temperatura, pulso, aUEC).
+- Botón **HUD** en la barra y opción `--no-hud`.
+- Comando `--probe` para volcar el árbol de campos del primer frame de telemetría.
+- Decodificador tolerante: los campos ampliados solo se muestran si vienen en el frame.
+- Pruebas del decodificador ampliado y del volcado de campos.
+
+### Cambiado
+
+- El HUD y la barra se colocan automáticamente (HUD arriba a la derecha, barra abajo
+  al centro).
+- Versión 0.2.0.
+
 ## [0.1.0] - 2026-12-03
 
 ### Añadido

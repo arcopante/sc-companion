@@ -6,12 +6,22 @@ import argparse
 import logging
 import sys
 
+import grpc
 from PySide6.QtWidgets import QApplication
 
-from ..config import APP_NAME, APP_VERSION, DEFAULT_HOST, DEFAULT_PORT, Endpoint
+from ..config import (
+    APP_NAME,
+    APP_VERSION,
+    DEFAULT_HOST,
+    DEFAULT_PORT,
+    METHOD_TELEMETRY_STREAM,
+    Endpoint,
+)
+from ..protocol.dump import describe
 from ..telemetry.actions import ActionClient, MockActionClient
 from ..telemetry.client import TelemetryClient
 from .button_bar import ButtonBar
+from .hud import HudPanel
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -26,6 +36,16 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Modo desarrollo: no conecta al juego, simula las acciones.",
     )
+    parser.add_argument(
+        "--no-hud",
+        action="store_true",
+        help="Arranca solo con la barra (el HUD se puede abrir desde ella).",
+    )
+    parser.add_argument(
+        "--probe",
+        action="store_true",
+        help="Vuelca la estructura del primer frame de telemetría y sale.",
+    )
     parser.add_argument("--verbose", "-v", action="store_true", help="Log detallado.")
     parser.add_argument("--version", action="version", version=f"{APP_NAME} {APP_VERSION}")
     return parser
@@ -38,11 +58,14 @@ def run(argv: list[str] | None = None) -> int:
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
 
+    endpoint = Endpoint(host=args.host, port=args.port)
+
+    if args.probe:
+        return probe(endpoint)
+
     app = QApplication(sys.argv[:1])
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(APP_VERSION)
-
-    endpoint = Endpoint(host=args.host, port=args.port)
 
     telemetry: TelemetryClient | None = None
     if args.mock:
@@ -53,14 +76,69 @@ def run(argv: list[str] | None = None) -> int:
         telemetry = TelemetryClient(endpoint)
         telemetry.start()
 
-    window = ButtonBar(telemetry, actions, mock=args.mock)
+    hud = HudPanel(telemetry, mock=args.mock)
+    window = ButtonBar(telemetry, actions, mock=args.mock, hud=hud)
+
     window.show()
+    if not args.no_hud:
+        hud.show()
+    _place_windows(app, window, hud)
 
     app.aboutToQuit.connect(actions.close)
     if telemetry is not None:
         app.aboutToQuit.connect(telemetry.stop)
 
     return app.exec()
+
+
+def _place_windows(app: QApplication, bar: ButtonBar, hud: HudPanel) -> None:
+    """Coloca la barra abajo al centro y el HUD arriba a la derecha."""
+    screen = app.primaryScreen()
+    if screen is None:
+        return
+    area = screen.availableGeometry()
+
+    bar.adjustSize()
+    bar.move(
+        area.center().x() - bar.width() // 2,
+        area.bottom() - bar.height() - 24,
+    )
+
+    hud.adjustSize()
+    hud.move(
+        area.right() - hud.width() - 24,
+        area.top() + 24,
+    )
+
+
+def probe(endpoint: Endpoint) -> int:
+    """Imprime el árbol de campos del primer frame recibido."""
+    print(f"Conectando a {endpoint.address} …", flush=True)
+    channel = grpc.insecure_channel(endpoint.address)
+    stream = channel.unary_stream(
+        METHOD_TELEMETRY_STREAM,
+        request_serializer=lambda payload: payload,
+        response_deserializer=lambda payload: payload,
+    )
+    try:
+        for raw in stream(b""):
+            print("\n".join(describe(raw)))
+            return 0
+    except grpc.RpcError as exc:
+        details = exc.details() if hasattr(exc, "details") else str(exc)
+        print(f"No se pudo leer telemetría: {details}", file=sys.stderr)
+        print(
+            "Comprueba que el juego está abierto y la telemetría activada "
+            "(user.cfg o GRPC_CLIENT_SERVER_ENABLED).",
+            file=sys.stderr,
+        )
+        return 1
+    except KeyboardInterrupt:
+        return 130
+    finally:
+        channel.close()
+    print("El stream terminó sin frames.", file=sys.stderr)
+    return 1
 
 
 def main() -> int:

@@ -4,7 +4,8 @@ Companion multiplataforma (Windows / Linux) para **Star Citizen**, construido so
 **API oficial de telemetría** del juego (gRPC local en `127.0.0.1:2942`).
 
 **Primer hito:** barra de botones que ejecuta acciones del juego (`TriggerGameAction`) y
-muestra un resumen en vivo de telemetría (nave, velocidad, combustible, salud).
+HUD flotante con telemetría en vivo (nave, velocidad, combustible, escudos, casco,
+altitud, rumbo, boost, vitals del jugador…).
 
 > ⚠️ Proyecto no oficial. No afiliado a Cloud Imperium Games ni a Roberts Space Industries.
 
@@ -16,6 +17,9 @@ muestra un resumen en vivo de telemetría (nave, velocidad, combustible, salud).
 - ✅ Decodificador tolerante del wire format (sin depender de un `.proto`).
 - ✅ Cliente de acciones (`TriggerGameAction` / `ListTriggerableActions`).
 - ✅ Barra de botones frameless con grupos: Sistemas, Nave, Jugador, Emotes, Companion.
+- ✅ HUD ampliado: velocidad, H₂, cuántico, escudos, casco, boost, G, altitud,
+  altura radar, velocidad vertical, rumbo, densidad atmosférica y vitals del jugador.
+- ✅ Herramienta `--probe` para volcar y verificar el esquema del juego.
 - ✅ Modo `--mock` para desarrollo sin juego.
 - ⏳ OCR de firma minera (siguiente fase).
 - ⏳ Overlay real en Windows / ventana independiente en Wayland (base ya preparada).
@@ -78,19 +82,34 @@ Opciones:
 
 ```bash
 python -m sc_companion --host 127.0.0.1 --port 2942 --verbose
+python -m sc_companion --no-hud          # solo la barra
+python -m sc_companion --probe           # volcar el primer frame y salir
 python -m sc_companion --version
 ```
 
 Controles de la ventana:
 
-- **Arrastrar** la barra para moverla.
-- **✕** para cerrar.
-- **Esc** para cerrar.
+- **Arrastrar** la barra o el HUD para moverlos.
+- **✕** cierra la barra; en el HUD, **✕** lo oculta (se reabre con el botón **HUD**).
+- **Esc** cierra la barra / oculta el HUD.
 - Botones: cada uno envía su acción al juego. Los botones "Companion"
-  (Escanear / Refinería) son marcadores pendientes.
+  (Escanear / Refinería) son marcadores pendientes; **HUD** muestra u oculta el panel.
 
 Para personalizar los botones, edita
 `sc_companion/data/default_actions.json`.
+
+### Verificar el esquema (`--probe`)
+
+Los campos ampliados (escudos, altitud, rumbo, boost…) se deducen del orden del
+esquema comunitario y están marcados como *experimental* en `config.py`. Para
+confirmarlos con tu versión del juego:
+
+```bash
+python -m sc_companion --probe
+```
+
+Imprime el árbol de campos (número, tipo y valor) del primer frame. Si algún
+número no coincide, ajústalo en `sc_companion/config.py`.
 
 ---
 
@@ -100,7 +119,8 @@ Para personalizar los botones, edita
 sc_companion/
 ├── config.py               # endpoints, métodos y números de campo
 ├── protocol/
-│   └── wire.py             # lectura/escritura del wire format Protobuf
+│   ├── wire.py             # lectura/escritura del wire format Protobuf
+│   └── dump.py             # volcado de campos para --probe
 ├── telemetry/
 │   ├── state.py            # modelo normalizado (snapshot)
 │   ├── decoder.py          # frame -> snapshot
@@ -111,8 +131,10 @@ sc_companion/
 └── ui/
     ├── app.py              # entrada Qt + CLI
     ├── button_bar.py       # barra de botones
+    ├── hud.py              # HUD de telemetría ampliado
     └── style.py            # estilos QSS
 tests/
+├── test_dump.py            # pruebas del volcado de campos
 └── test_wire.py            # pruebas del wire format y decodificador
 ```
 
@@ -123,10 +145,12 @@ tests/
 1. El juego expone un servidor **gRPC** local en `127.0.0.1:2942`.
 2. `TelemetryClient` abre un *server-stream* (`TelemetryStream`) y decodifica cada frame.
 3. `ActionClient` invoca `TriggerGameAction` con el nombre de la acción.
-4. La UI refresca el snapshot cada 250 ms.
+4. La barra refresca el snapshot cada 250 ms y el HUD cada 200 ms.
+5. Los campos ampliados que no vienen en el frame se ocultan en el HUD.
 
-El esquema Protobuf **no se publica**; los números de campo confirmados están en
-`config.py`. Para obtener el esquema completo de tu versión del juego, usa
+El esquema Protobuf **no se publica**; los números confirmados están en
+`config.py` y los inferidos van marcados como *experimental*. Para obtener el
+esquema exacto de tu versión del juego, usa
 [`Purzifal/sc_make_proto`](https://github.com/Purzifal/sc_make_proto):
 
 ```bash
@@ -162,13 +186,16 @@ en ese `.proto` los números de `action_name` / `hold_ms` y ajústalos en `confi
 
 ## Hoja de ruta
 
-1. **Barra de botones + acciones** (actual).
-2. **HUD de nave/personaje**: más campos del snapshot (escudos, energía, altitud, etc.).
+1. **Barra de botones + acciones** ✅.
+2. **HUD de nave/personaje** ✅ (velocidad, combustible, escudos, casco, boost, G,
+   altitud, rumbo, vitals del jugador y aUEC).
 3. **Minería**: captura de pantalla + OCR de la firma RS + decodificador de minerales.
 4. **Lectura de `Game.log`**: blueprints, contratos, shards.
 5. **Overlay específico por plataforma**: click-through en Windows, layer-shell en Wayland
    si el compositor lo permite.
 6. **Stream Deck / perfiles de botones**.
+7. **Verificación del esquema**: usar `--probe` con cada parche para confirmar los
+   campos marcados como *experimental*.
 
 ---
 

@@ -177,6 +177,20 @@ TelemetryStreamResponse
 
 > El esquema completo (decenas de mensajes) se obtiene con `sc_make_proto`. La tabla anterior cubre los campos más usados y verificados.
 
+**Campos inferidos (experimentales).** El orden de declaración del esquema comunitario (`read_data.txt`) continúa de forma coherente con los números confirmados. La app usa estas extensiones, marcadas como *experimental* en `config.py`, y las verifica con `python -m sc_companion --probe`:
+
+```
+VehicleState:  9 power, 10 shields, 11 health
+VehicleFlight: 1 state (isLanded/gear/vtol)
+Instruments:   5 boost, 6 altitude, 7 radarAltitude, 8 verticalSpeed,
+               9 atmosphericDensity, 10 heading
+Shields:       1 level, 2 faces[]
+Actor.vitals:  2 oxygen, 3 hunger, 4 thirst, 5 bodyTemperature, 6 heartRate
+Actor.state:   1 locomotion, 2 crewRole, 3 seatName, 4 uecBalance
+```
+
+Si un número no coincide con tu parche, ajústalo en `config.py` tras comprobarlo con `--probe` o con el `.proto` generado.
+
 ### 6.4 Generar código tipado (stubs) a partir del `.proto`
 
 Con `grpcio-tools` puedes generar clases Python (o de otro lenguaje) desde el `.proto` extraído:

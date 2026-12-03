@@ -38,11 +38,12 @@ class ButtonBar(QWidget):
     por lo que la ventana sigue siendo independiente y arrastrable.
     """
 
-    def __init__(self, telemetry, actions, mock: bool = False):
+    def __init__(self, telemetry, actions, mock: bool = False, hud=None):
         super().__init__()
         self.telemetry = telemetry
         self.actions = actions
         self.mock = mock
+        self.hud = hud
         self._drag_pos: QPoint | None = None
 
         self.setObjectName("root")
@@ -154,6 +155,13 @@ class ButtonBar(QWidget):
         self._flash("✔" if ok else "✖", action_name)
 
     def _internal(self, name: str) -> None:
+        if name == "hud" and self.hud is not None:
+            visible = not self.hud.isVisible()
+            self.hud.setVisible(visible)
+            if visible:
+                self.hud.raise_()
+            self._flash("•", f"HUD {'visible' if visible else 'oculto'}")
+            return
         self._flash("•", f"{name} (pendiente)")
 
     def _flash(self, prefix: str, text: str) -> None:
