@@ -8,6 +8,7 @@ from importlib import resources
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
+    QApplication,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -52,6 +53,9 @@ class ButtonBar(DraggableWindow, QWidget):
             Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
         )
         self.setAttribute(Qt.WA_TranslucentBackground, True)
+        # Las ventanas Qt::Tool no llevan WA_QuitOnClose: sin esto, cerrar la barra
+        # no emite lastWindowClosed y la app se queda viva con el HUD abierto.
+        self.setAttribute(Qt.WA_QuitOnClose, True)
 
         self._build()
         self.resize(self.sizeHint())
@@ -206,3 +210,12 @@ class ButtonBar(DraggableWindow, QWidget):
             self.close()
         else:
             super().keyPressEvent(event)
+
+    def closeEvent(self, event) -> None:  # noqa: N802 - API Qt
+        super().closeEvent(event)
+        # La barra es la ventana principal: cerrarla termina la app. El HUD es una
+        # ventana Qt::Tool que puede seguir visible, así que no fiamos la salida a
+        # la heurística de lastWindowClosed: pedimos el cierre explícitamente.
+        app = QApplication.instance()
+        if app is not None:
+            app.quit()
