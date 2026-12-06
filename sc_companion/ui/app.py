@@ -22,6 +22,7 @@ from ..telemetry.actions import ActionClient, MockActionClient
 from ..telemetry.client import TelemetryClient
 from .button_bar import ButtonBar
 from .hud import HudPanel
+from .messages import MessageLog, MessagePanel
 from .panels import ComponentsPanel, PlaceholderPanel, PowerPanel
 
 
@@ -86,8 +87,10 @@ def run(argv: list[str] | None = None) -> int:
         telemetry.start()
 
     hud = HudPanel(telemetry, mock=args.mock)
+    log = MessageLog()
     windows = {
         "hud": hud,
+        "messages": MessagePanel(log),
         "power": PowerPanel(telemetry, mock=args.mock),
         "components": ComponentsPanel(telemetry, mock=args.mock),
         "mining": PlaceholderPanel("Minería", telemetry, mock=args.mock),
@@ -95,7 +98,12 @@ def run(argv: list[str] | None = None) -> int:
         "scanner": PlaceholderPanel("Escáner", telemetry, mock=args.mock),
     }
     window = ButtonBar(
-        telemetry, actions, mock=args.mock, hud=hud, windows=windows
+        telemetry,
+        actions,
+        mock=args.mock,
+        hud=hud,
+        windows=windows,
+        log=log,
     )
 
     window.show()
@@ -134,8 +142,17 @@ def _place_windows(
         area.top() + 24,
     )
 
+    # El registro de mensajes se abre centrado, encima de la barra.
+    messages = windows.get("messages")
+    if messages is not None:
+        messages.adjustSize()
+        messages.move(
+            area.center().x() - messages.width() // 2,
+            area.bottom() - bar.height() - messages.sizeHint().height() - 48,
+        )
+
     # Debajo del HUD, en columna, para que no se tapen entre ellas.
-    y = area.top() + 24
+    y = hud.y() + hud.sizeHint().height() + 12
     for name in ("power", "components", "mining", "salvage", "scanner"):
         panel = windows.get(name)
         if panel is None:

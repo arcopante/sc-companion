@@ -91,7 +91,9 @@ Controles de la ventana:
 
 - **Arrastrar** la barra o el HUD para moverlos: funciona desde cualquier punto del
   panel (los botones siguen respondiendo a sus clics).
-- **✕** cierra la barra; en el HUD, **✕** lo oculta (se reabre con el botón **HUD**).
+- **✕** cierra la barra; en el HUD y las ventanas auxiliares, **✕** solo las oculta.
+- **Mensajes** (botón a la izquierda de los grupos) abre el registro de estado y
+  acciones; se puede arrastrar y su **✕** lo oculta.
 - **Esc** cierra la barra / oculta el HUD.
 - Botones: los de acción (Luces, Tren, VTOL) envían su orden al juego; los internos
   abren ventanas (HUD, Energía, Componentes) o marcadores pendientes (Minería,
@@ -135,6 +137,9 @@ sc_companion/
     ├── button_bar.py       # barra de botones
     ├── drag.py             # mixin de arrastre de ventanas frameless
     ├── hud.py              # HUD de telemetría ampliado
+    ├── messages.py         # registro de mensajes y su ventana
+    ├── panels.py           # ventanas de energía, componentes y marcadores
+    ├── format.py           # formato numérico compartido
     └── style.py            # estilos QSS
 tests/
 ├── test_dump.py            # pruebas del volcado de campos

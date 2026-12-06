@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from ..config import APP_NAME
 from .drag import DraggableWindow
+from .messages import MessageLog
 from .style import STYLE
 
 log = logging.getLogger(__name__)
@@ -47,12 +48,15 @@ class ButtonBar(DraggableWindow, QWidget):
         mock: bool = False,
         hud=None,
         windows: dict[str, QWidget] | None = None,
+        log: MessageLog | None = None,
     ):
         super().__init__()
         self.telemetry = telemetry
         self.actions = actions
         self.mock = mock
         self.hud = hud
+        self._log = log if log is not None else MessageLog()
+        self._last_status: str | None = None
         # Ventanas que abren los botones internos (HUD, energía, componentes…).
         self.windows = dict(windows or {})
         if hud is not None:
@@ -89,12 +93,13 @@ class ButtonBar(DraggableWindow, QWidget):
         row.setContentsMargins(10, 8, 10, 8)
         row.setSpacing(8)
 
-        self._dot = QLabel("●")
-        self._dot.setObjectName("dot")
-        self._status = QLabel("Iniciando…")
-        self._status.setObjectName("status")
-        row.addWidget(self._dot)
-        row.addWidget(self._status)
+        self._messages_button = QPushButton("💬\nMensajes")
+        self._messages_button.setObjectName("action")
+        self._messages_button.setMinimumWidth(62)
+        self._messages_button.setFixedHeight(46)
+        self._messages_button.setToolTip("Ver el registro de mensajes")
+        self._messages_button.clicked.connect(lambda: self._internal("messages"))
+        row.addWidget(self._messages_button)
         row.addWidget(self._separator())
 
         for index, group in enumerate(load_action_groups()):
@@ -180,41 +185,36 @@ class ButtonBar(DraggableWindow, QWidget):
         window.setVisible(visible)
         if visible:
             window.raise_()
-        self._flash("•", f"{name} {'visible' if visible else 'oculto'}")
+        # Abrir el propio registro no se anota en él (sería ruido).
+        if name != "messages":
+            self._flash("•", f"{name} {'visible' if visible else 'oculto'}")
 
     def _flash(self, prefix: str, text: str) -> None:
-        self._status.setText(f"{prefix} {text}")
-        QTimer.singleShot(1500, self._refresh_status)
+        self._log.add(f"{prefix} {text}")
+
+    def _set_status(self, text: str) -> None:
+        """Registra el estado solo cuando cambia (no en cada refresco)."""
+        if text == self._last_status:
+            return
+        self._last_status = text
+        self._log.add(text)
+        self._messages_button.setToolTip(f"Ver mensajes · {text}")
 
     def _refresh_status(self) -> None:
         if self.mock or self.telemetry is None:
-            self._dot.setStyleSheet("color: #f0b429;")
-            self._status.setText("MOCK · sin juego")
+            self._set_status("MOCK · sin juego")
             return
 
         snap = self.telemetry.snapshot()
         if not snap.connected:
-            self._dot.setStyleSheet("color: #e5484d;")
-            detail = snap.error or "2942"
-            self._status.setText(f"Sin conexión · {detail}")
+            self._set_status(f"Sin conexión · {snap.error or '2942'}")
             return
 
-        self._dot.setStyleSheet("color: #30a46c;")
         vehicle = snap.vehicle
         parts = ["Conectado"]
         if vehicle.name:
             parts.append(vehicle.name)
-        if vehicle.speed:
-            parts.append(f"{vehicle.speed:.0f} m/s")
-        if vehicle.hydrogen_fuel:
-            parts.append(f"H₂ {vehicle.hydrogen_fuel:.0f}%")
-        if vehicle.quantum_fuel:
-            parts.append(f"QT {vehicle.quantum_fuel:.0f}%")
-        if snap.player.health_max:
-            parts.append(
-                f"HP {snap.player.health_current:.0f}/{snap.player.health_max:.0f}"
-            )
-        self._status.setText(" · ".join(parts))
+        self._set_status(" · ".join(parts))
 
     # -- Teclado -------------------------------------------------------------
     def keyPressEvent(self, event) -> None:  # noqa: N802 - API Qt

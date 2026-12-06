@@ -120,4 +120,13 @@ QProgressBar#hudBar {
     border: none;
     border-radius: 4px;
 }
+QPlainTextEdit#logView {
+    background-color: rgba(8, 10, 14, 200);
+    color: #cfd6e4;
+    border: 1px solid rgba(120, 140, 180, 60);
+    border-radius: 6px;
+    padding: 6px;
+    font-family: monospace;
+    font-size: 10px;
+}
 """

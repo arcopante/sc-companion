@@ -23,6 +23,9 @@ versionado [SemVer](https://semver.org/lang/es/).
   Escáner abren una ventana vacía a la espera de implementación.
 - Decodificación del estado de cada sistema de energía (`power_systems`) a partir del
   grupo `power` del frame.
+- Ventana de **Mensajes** (`ui/messages.py`) con el registro de estado y acciones.
+  El hueco de estado que había a la izquierda de los grupos ahora es un botón que la
+  abre; el registro solo anota los cambios, no cada refresco.
 
 ### Cambiado
 
