@@ -6,7 +6,8 @@ y se cierran con su propio botón ✕ (las oculta, sin cerrar la app).
 
 from __future__ import annotations
 
-from PySide6.QtCore import QTimer, Qt
+from PySide6.QtCore import QRectF, QTimer, Qt
+from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -40,6 +41,38 @@ POWER_LABELS = {
     "shieldGenerators": "Gen. de escudos",
     "shieldEmitters": "Emis. de escudos",
 }
+
+
+class SegmentBar(QWidget):
+    """Barra vertical de segmentos, al estilo del MFD de energía del juego."""
+
+    def __init__(self, color: str, segments: int = 10, parent=None):
+        super().__init__(parent)
+        self._color = QColor(color)
+        self._segments = segments
+        self._fraction: float | None = None
+        self.setFixedSize(30, 150)
+
+    def set_fraction(self, percent: float | None) -> None:
+        self._fraction = (
+            None if percent is None else max(0.0, min(100.0, percent)) / 100.0
+        )
+        self.update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802 - API Qt
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        gap = 3.0
+        height = (self.height() - gap * (self._segments - 1)) / self._segments
+        filled = 0 if self._fraction is None else round(self._fraction * self._segments)
+
+        for index in range(self._segments):
+            rect = QRectF(0, index * (height + gap), self.width(), height)
+            # Los segmentos se llenan de abajo arriba, como en el juego.
+            active = index >= self._segments - filled
+            painter.setBrush(self._color if active else QColor(255, 255, 255, 28))
+            painter.setPen(Qt.NoPen)
+            painter.drawRoundedRect(rect, 2.5, 2.5)
 
 
 class ListPanel(DraggableWindow, QWidget):
@@ -96,6 +129,8 @@ class ListPanel(DraggableWindow, QWidget):
         header.addWidget(close_button, 0, Qt.AlignTop)
         layout.addLayout(header)
 
+        self.build_extra(layout)
+
         self._rows_layout = QVBoxLayout()
         self._rows_layout.setSpacing(4)
         layout.addLayout(self._rows_layout)
@@ -119,6 +154,9 @@ class ListPanel(DraggableWindow, QWidget):
         if self.mock or self.telemetry is None:
             return None
         return self.telemetry.snapshot()
+
+    def build_extra(self, layout) -> None:
+        """Gancho para añadir widgets propios entre la cabecera y las filas."""
 
     def rows(self) -> list[tuple[str, str]]:
         """Filas a mostrar: (etiqueta, valor)."""
@@ -165,19 +203,103 @@ class ListPanel(DraggableWindow, QWidget):
 
 
 class PowerPanel(ListPanel):
-    """Sistemas de energía de la nave."""
+    """Reparto de energía de la nave, al estilo del MFD Power Management.
+
+    La API no documenta los pips del reparto (escudos/armas/motores); se usan las
+    cargas que sí traiga cada sistema y se muestra ``—`` cuando no llega el dato.
+    """
+
+    _BAR_SYSTEMS = (
+        ("shields", "ESCUDOS", ("shieldGenerators", "shieldEmitters"), "#38bdf8"),
+        ("weapons", "ARMAS", ("weapons",), "#f87171"),
+        ("engines", "MOTORES", ("engines",), "#34d399"),
+    )
+    _BAR_NAMES = {name for _, _, names, _ in _BAR_SYSTEMS for name in names}
 
     def __init__(self, telemetry=None, mock: bool = False):
-        super().__init__("Energía", telemetry, mock)
+        super().__init__("Power Management", telemetry, mock)
+        self.setFixedWidth(330)
+
+    # -- Construcción --------------------------------------------------------
+    def build_extra(self, layout) -> None:
+        output_row = QHBoxLayout()
+        output_row.setSpacing(8)
+        caption = QLabel("OUTPUT")
+        caption.setObjectName("hudCaption")
+        self._output = QLabel("—")
+        self._output.setObjectName("hudName")
+        output_row.addWidget(caption)
+        output_row.addStretch(1)
+        output_row.addWidget(self._output)
+        layout.addLayout(output_row)
+
+        bars = QHBoxLayout()
+        bars.setSpacing(16)
+        self._bars: dict[str, SegmentBar] = {}
+        self._bar_values: dict[str, QLabel] = {}
+        for key, label, _names, color in self._BAR_SYSTEMS:
+            column = QVBoxLayout()
+            column.setSpacing(4)
+            bar = SegmentBar(color)
+            self._bars[key] = bar
+            column.addWidget(bar, 0, Qt.AlignHCenter)
+
+            title = QLabel(label)
+            title.setObjectName("hudCaption")
+            title.setAlignment(Qt.AlignCenter)
+            value = QLabel("—")
+            value.setObjectName("hudData")
+            value.setAlignment(Qt.AlignCenter)
+            column.addWidget(title)
+            column.addWidget(value)
+            self._bar_values[key] = value
+            bars.addLayout(column)
+        bars.addStretch(1)
+        layout.addLayout(bars)
+
+        self._empty = QLabel("Sin datos de energía del juego")
+        self._empty.setObjectName("hudSubtitle")
+        self._empty.setAlignment(Qt.AlignCenter)
+        layout.addWidget(self._empty)
+
+    # -- Datos ---------------------------------------------------------------
+    def refresh(self) -> None:
+        snap = self._snapshot()
+        systems = list(snap.vehicle.power_systems) if snap else []
+        self._subtitle.setText(self.subtitle())
+
+        by_name: dict[str, list] = {}
+        for system in systems:
+            by_name.setdefault(system.name, []).append(system)
+
+        for key, _label, names, _color in self._BAR_SYSTEMS:
+            matches = [system for name in names for system in by_name.get(name, [])]
+            self._bars[key].set_fraction(_combined_fraction(matches))
+            self._bar_values[key].setText(_bar_text(matches))
+
+        current = [s.current for s in systems if s.current is not None]
+        maximum = [s.maximum for s in systems if s.maximum is not None]
+        if current:
+            total = sum(current)
+            top = sum(maximum) if maximum else 0.0
+            self._output.setText(
+                ratio_text(total, top) if top else f"{total:,.0f}".replace(",", ".")
+            )
+        else:
+            self._output.setText("—")
+
+        self._fill(self.rows())
+        self._empty.setVisible(not systems)
 
     def rows(self) -> list[tuple[str, str]]:
         snap = self._snapshot()
         if snap is None:
             return []
-        rows = []
-        for system in snap.vehicle.power_systems:
-            rows.append((POWER_LABELS.get(system.name, system.name), _power_value(system)))
-        return rows
+        return [
+            (POWER_LABELS.get(system.name, system.name), _power_value(system))
+            for system in snap.vehicle.power_systems
+            if system.name not in self._BAR_NAMES
+        ]
 
     def subtitle(self) -> str:
         snap = self._snapshot()
@@ -243,6 +365,38 @@ def _power_value(system) -> str:
     if system.enabled is not None:
         return "ON" if system.enabled else "OFF"
     return "—"
+
+
+def _system_fraction(system) -> float | None:
+    """Carga de un sistema en porcentaje, o su estado on/off si no hay números."""
+    if system.current is not None:
+        percent = ratio_percent(system.current, system.maximum)
+        if percent is None:
+            percent = fraction_percent(system.current)
+        return percent
+    if system.enabled is not None:
+        return 100.0 if system.enabled else 0.0
+    return None
+
+
+def _combined_fraction(systems) -> float | None:
+    values = [_system_fraction(system) for system in systems]
+    values = [value for value in values if value is not None]
+    if not values:
+        return None
+    return sum(values) / len(values)
+
+
+def _bar_text(systems) -> str:
+    if not systems:
+        return "—"
+    if len(systems) == 1:
+        return _power_value(systems[0])
+    values = [_system_fraction(system) for system in systems]
+    values = [value for value in values if value is not None]
+    if not values:
+        return "—"
+    return f"{sum(values) / len(values):.0f}%"
 
 
 def _boost_text(vehicle) -> str:
