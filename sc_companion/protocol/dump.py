@@ -7,6 +7,7 @@ marcados como *inferidos* en ``config.py``.
 
 from __future__ import annotations
 
+import math
 import struct
 
 from .wire import WIRE_32BIT, WIRE_64BIT, WIRE_LENGTH, WIRE_VARINT, iter_fields
@@ -57,8 +58,6 @@ def describe(buf: bytes, prefix: str = "", depth: int = 0) -> list[str]:
 
 
 def _looks_like_float(value: float) -> bool:
-    import math
-
     if not math.isfinite(value):
         return False
     return abs(value) < 1e12
