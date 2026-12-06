@@ -7,7 +7,16 @@ versión actual del juego.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
+
+
+def _declared_kwargs(instance) -> dict:
+    """Campos declarados de un dataclass, ignorando atributos dinámicos.
+
+    Así ``copy()`` nunca falla aunque algo haya creado un atributo que no está
+    en la definición del snapshot.
+    """
+    return {item.name: getattr(instance, item.name) for item in fields(instance)}
 
 
 @dataclass
@@ -86,6 +95,6 @@ class TelemetrySnapshot:
             error=self.error,
             frames=self.frames,
             last_update=self.last_update,
-            vehicle=VehicleSnapshot(**vars(self.vehicle)),
-            player=PlayerSnapshot(**vars(self.player)),
+            vehicle=VehicleSnapshot(**_declared_kwargs(self.vehicle)),
+            player=PlayerSnapshot(**_declared_kwargs(self.player)),
         )

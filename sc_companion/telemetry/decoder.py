@@ -11,6 +11,9 @@ partida real. Si un campo no aparece, se deja como ``None`` y el HUD lo omite.
 
 from __future__ import annotations
 
+import logging
+from dataclasses import fields
+
 from ..config import (
     ACTOR_STATE,
     ACTOR_STATE_CREW_ROLE,
@@ -69,6 +72,8 @@ from ..protocol.wire import (
 )
 from .state import TelemetrySnapshot
 
+log = logging.getLogger(__name__)
+
 # Nombres de los grupos de energía en el orden del esquema comunitario.
 _POWER_GROUPS = {
     1: "powerplants",
@@ -105,9 +110,38 @@ def _gauge(buf: bytes, field: int) -> tuple[float | None, float | None]:
 
 
 def _set(target, attribute: str, value) -> None:
-    """Asigna solo si el campo vino en el frame."""
-    if value is not None:
-        setattr(target, attribute, value)
+    """Asigna solo si el campo vino en el frame y está declarado en el snapshot.
+
+    Validar contra los campos del dataclass evita que un número de campo mal
+    inferido cree atributos dinámicos: eso rompía ``TelemetrySnapshot.copy()``
+    con un ``TypeError`` en cada refresco de la interfaz.
+    """
+    if value is None:
+        return
+    if attribute not in _declared_fields(target):
+        key = (type(target).__name__, attribute)
+        if key not in _WARNED_FIELDS:
+            _WARNED_FIELDS.add(key)
+            log.warning(
+                "campo %r no existe en %s: se ignora (revisa los números de campo)",
+                attribute,
+                type(target).__name__,
+            )
+        return
+    setattr(target, attribute, value)
+
+
+_DECLARED_FIELDS: dict[type, frozenset[str]] = {}
+_WARNED_FIELDS: set[tuple[str, str]] = set()
+
+
+def _declared_fields(target) -> frozenset[str]:
+    cls = type(target)
+    names = _DECLARED_FIELDS.get(cls)
+    if names is None:
+        names = frozenset(item.name for item in fields(cls))
+        _DECLARED_FIELDS[cls] = names
+    return names
 
 
 # --- Nave -------------------------------------------------------------------
@@ -173,10 +207,8 @@ def _decode_flight_state(flight: bytes, v) -> None:
         return
     landed = find_bool_opt(state, FLIGHT_STATE_LANDED)
     _set(v, "landed", landed)
-    gear = find_bool_opt(state, FLIGHT_STATE_GEAR)
-    _set(v, "gear", None if gear is None else bool(gear))
-    vtol = find_bool_opt(state, FLIGHT_STATE_VTOL)
-    _set(v, "vtol", None if vtol is None else bool(vtol))
+    _set(v, "gear", find_bool_opt(state, FLIGHT_STATE_GEAR))
+    _set(v, "vtol", find_bool_opt(state, FLIGHT_STATE_VTOL))
 
 
 def _decode_power(state: bytes, v) -> None:
@@ -226,7 +258,10 @@ def _decode_actor(raw: bytes, snap: TelemetrySnapshot) -> None:
     _set_actor_gauge(p, "oxygen", vitals, VITALS_OXYGEN)
     _set_actor_gauge(p, "hunger", vitals, VITALS_HUNGER)
     _set_actor_gauge(p, "thirst", vitals, VITALS_THIRST)
-    _set_actor_gauge(p, "body_temperature", vitals, VITALS_BODY_TEMPERATURE)
+    # La temperatura corporal puede llegar como Gauge o como float suelto; el
+    # snapshot guarda un único valor (el actual).
+    temperature, _temperature_max = _gauge(vitals, VITALS_BODY_TEMPERATURE)
+    _set(p, "body_temperature", temperature)
     _set(p, "heart_rate", find_float_opt(vitals, VITALS_HEART_RATE))
 
 
