@@ -89,7 +89,8 @@ python -m sc_companion --version
 
 Controles de la ventana:
 
-- **Arrastrar** la barra o el HUD para moverlos.
+- **Arrastrar** la barra o el HUD para moverlos: funciona desde cualquier punto del
+  panel (los botones siguen respondiendo a sus clics).
 - **✕** cierra la barra; en el HUD, **✕** lo oculta (se reabre con el botón **HUD**).
 - **Esc** cierra la barra / oculta el HUD.
 - Botones: cada uno envía su acción al juego. Los botones "Companion"
@@ -131,10 +132,12 @@ sc_companion/
 └── ui/
     ├── app.py              # entrada Qt + CLI
     ├── button_bar.py       # barra de botones
+    ├── drag.py             # mixin de arrastre de ventanas frameless
     ├── hud.py              # HUD de telemetría ampliado
     └── style.py            # estilos QSS
 tests/
 ├── test_dump.py            # pruebas del volcado de campos
+├── test_ui_drag.py         # pruebas del arrastre de la barra y del HUD
 └── test_wire.py            # pruebas del wire format y decodificador
 ```
 
@@ -168,8 +171,17 @@ en ese `.proto` los números de `action_name` / `hold_ms` y ajústalos en `confi
   por panel puede añadirse con la API Win32 (`WS_EX_LAYERED | WS_EX_TRANSPARENT`).
 - **Linux X11:** overlay posible.
 - **Linux Wayland:** los compositores limitan los overlays; la app funciona como
-  **ventana independiente** arrastrable (comportamiento por defecto). El "siempre
-  encima" puede ser ignorado por el compositor.
+  **ventana independiente**. El "siempre encima" y la posición inicial los decide el
+  compositor (`QWidget.move()` no tiene efecto), y el arrastre se le delega con
+  `QWindow.startSystemMove()`, que es la única vía que tiene un cliente para mover su
+  ventana. Si tu compositor no lo honra, ejecuta la app bajo XWayland:
+
+  ```bash
+  QT_QPA_PLATFORM=xcb python -m sc_companion --mock
+  ```
+
+  Con `--verbose` cada pulsación registra si el compositor aceptó el movimiento:
+  `arrastre: startSystemMove() -> True/False`.
 - El juego es Windows-only; en Linux corre vía **Proton/Wine**. La app se conecta a
   `127.0.0.1:2942` de la misma máquina. Para otra máquina haría falta reenviar el puerto
   (socat/SSH) y el OCR de pantalla no sería local.
