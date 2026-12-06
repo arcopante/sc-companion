@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.scripts]
-sc-companion = "sc_companion.app:run"
+sc-companion = "sc_companion.ui.app:run"
 
 [tool.setuptools.packages.find]
 include = ["sc_companion*"]
