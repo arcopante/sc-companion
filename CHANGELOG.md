@@ -12,10 +12,8 @@ versionado [SemVer](https://semver.org/lang/es/).
   filtro de eventos en todo el árbol de widgets, de modo que la barra y el HUD se
   pueden arrastrar desde cualquier punto del panel y no solo desde las zonas sin
   widgets hijos. Los botones quedan fuera del filtro y siguen respondiendo a sus clics.
-- Pruebas de interfaz (`tests/test_ui_drag.py`, `tests/test_ui_close.py`,
-  `tests/test_state.py`) que cubren el arrastre de la barra y del HUD, el reinicio del
-  estado al soltar, los botones de cerrar/acción, el cierre de la aplicación y la
-  tolerancia del snapshot.
+- Pruebas del snapshot (`tests/test_state.py`): temperatura corporal, tolerancia a
+  campos no declarados y robustez de `copy()`.
 
 ### Corregido
 

@@ -137,7 +137,7 @@ sc_companion/
     └── style.py            # estilos QSS
 tests/
 ├── test_dump.py            # pruebas del volcado de campos
-├── test_ui_drag.py         # pruebas del arrastre de la barra y del HUD
+├── test_state.py           # pruebas del snapshot de telemetría
 └── test_wire.py            # pruebas del wire format y decodificador
 ```
 
