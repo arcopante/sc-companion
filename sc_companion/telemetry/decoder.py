@@ -12,6 +12,7 @@ partida real. Si un campo no aparece, se deja como ``None`` y el HUD lo omite.
 from __future__ import annotations
 
 import logging
+import struct
 from dataclasses import fields
 
 from ..config import (
@@ -70,7 +71,7 @@ from ..protocol.wire import (
     find_submessage,
     iter_fields,
 )
-from .state import TelemetrySnapshot
+from .state import PowerSystem, TelemetrySnapshot
 
 log = logging.getLogger(__name__)
 
@@ -215,12 +216,32 @@ def _decode_power(state: bytes, v) -> None:
     power = find_submessage(state, VSTATE_POWER)
     if power is None:
         return
-    present: list[str] = []
-    for number, wire_type, _value in iter_fields(power):
-        if wire_type == WIRE_LENGTH and number in _POWER_GROUPS:
-            present.append(_POWER_GROUPS[number])
-    if present:
-        v.power_groups = present
+    systems: list[PowerSystem] = []
+    for number, wire_type, value in iter_fields(power):
+        if wire_type != WIRE_LENGTH or number not in _POWER_GROUPS:
+            continue
+        systems.append(PowerSystem(name=_POWER_GROUPS[number], **_read_power_state(value)))
+    if systems:
+        v.power_systems = systems
+        v.power_groups = [system.name for system in systems]
+
+
+def _read_power_state(buf: bytes) -> dict:
+    """Lee el estado de un sistema de energía (tolerante al esquema).
+
+    El esquema comunitario no está publicado: el grupo puede traer el estado
+    on/off como varint en el campo 1 o la carga como floats en 1 y 2. Se leen
+    ambas formas y lo que no venga se queda como ``None``.
+    """
+    data: dict = {}
+    for number, wire_type, value in iter_fields(buf):
+        if number == 1 and wire_type == WIRE_VARINT:
+            data["enabled"] = bool(value)
+        elif number == 1 and wire_type == WIRE_32BIT:
+            data["current"] = struct.unpack("<f", value)[0]  # type: ignore[arg-type]
+        elif number == 2 and wire_type == WIRE_32BIT:
+            data["maximum"] = struct.unpack("<f", value)[0]  # type: ignore[arg-type]
+    return data
 
 
 def _decode_shields(state: bytes, v) -> None:

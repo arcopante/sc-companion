@@ -20,6 +20,20 @@ def _declared_kwargs(instance) -> dict:
 
 
 @dataclass
+class PowerSystem:
+    """Un sistema de energía de la nave (reactores, motores, escudos…).
+
+    ``enabled`` es el estado on/off cuando el frame lo trae; ``current`` y
+    ``maximum`` son la carga cuando el frame la trae como números.
+    """
+
+    name: str
+    enabled: bool | None = None
+    current: float | None = None
+    maximum: float | None = None
+
+
+@dataclass
 class VehicleSnapshot:
     # Identidad (confirmado)
     name: str | None = None
@@ -57,6 +71,9 @@ class VehicleSnapshot:
 
     # Nombres de los grupos de energía presentes (sin valores todavía)
     power_groups: list[str] = field(default_factory=list)
+
+    # Estado y carga de cada sistema de energía
+    power_systems: list[PowerSystem] = field(default_factory=list)
 
 
 @dataclass
