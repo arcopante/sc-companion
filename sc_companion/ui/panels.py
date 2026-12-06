@@ -289,7 +289,13 @@ class PowerPanel(ListPanel):
             self._output.setText("—")
 
         self._fill(self.rows())
-        self._empty.setVisible(not systems)
+        has_data = any(_system_fraction(system) is not None for system in systems)
+        self._empty.setText(
+            "Sin datos de energía del juego"
+            if not systems
+            else "El juego no envía el reparto de energía"
+        )
+        self._empty.setVisible(not has_data)
 
     def rows(self) -> list[tuple[str, str]]:
         snap = self._snapshot()

@@ -227,17 +227,16 @@ def _decode_power(state: bytes, v) -> None:
 
 
 def _read_power_state(buf: bytes) -> dict:
-    """Lee el estado de un sistema de energía (tolerante al esquema).
+    """Lee la carga de un sistema de energía, si viene como floats.
 
-    El esquema comunitario no está publicado: el grupo puede traer el estado
-    on/off como varint en el campo 1 o la carga como floats en 1 y 2. Se leen
-    ambas formas y lo que no venga se queda como ``None``.
+    El esquema no está publicado y el juego no manda el reparto on/off de forma
+    fiable: interpretar un varint como ``enabled`` marcaba todos los sistemas
+    como apagados. Por eso solo se aceptan floats en los campos 1 y 2; lo demás
+    se ignora y el sistema queda sin datos (``None``).
     """
     data: dict = {}
     for number, wire_type, value in iter_fields(buf):
-        if number == 1 and wire_type == WIRE_VARINT:
-            data["enabled"] = bool(value)
-        elif number == 1 and wire_type == WIRE_32BIT:
+        if number == 1 and wire_type == WIRE_32BIT:
             data["current"] = struct.unpack("<f", value)[0]  # type: ignore[arg-type]
         elif number == 2 and wire_type == WIRE_32BIT:
             data["maximum"] = struct.unpack("<f", value)[0]  # type: ignore[arg-type]

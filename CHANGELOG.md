@@ -27,6 +27,8 @@ versionado [SemVer](https://semver.org/lang/es/).
   total (OUTPUT), barras verticales de escudos, armas y motores, y el resto de
   sistemas (reactores, refrigeradores, soporte vital…) como filas. Solo rellena lo
   que traiga la telemetría y muestra `—` cuando el juego no expone el reparto.
+  Si no llega ningún dato, lo indica con un aviso en vez de pintar los sistemas
+  como apagados.
 - Ventana de **Mensajes** (`ui/messages.py`) con el registro de estado y acciones.
   El hueco de estado que había a la izquierda de los grupos ahora es un botón que la
   abre; el registro solo anota los cambios, no cada refresco.
@@ -38,6 +40,9 @@ versionado [SemVer](https://semver.org/lang/es/).
 
 ### Corregido
 
+- La pantalla de energía marcaba todos los sistemas como apagados: se interpretaba
+  como on/off un varint del submenú `power` que no es ese estado. Ahora solo se
+  aceptan cargas en float y, sin datos, se muestra un aviso.
 - El arrastre de la barra y del HUD no funcionaba: los widgets hijos consumían los
   eventos de ratón y los `mousePressEvent` / `mouseMoveEvent` de la ventana nunca
   llegaban a ejecutarse.
