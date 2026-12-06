@@ -3,45 +3,20 @@
     {
       "name": "Sistemas",
       "buttons": [
-        { "label": "Luces", "icon": "💡", "action": "v_lights" },
-        { "label": "Energía", "icon": "⚡", "action": "v_power_toggle" },
-        { "label": "Escudos", "icon": "🛡", "action": "v_power_toggle_shields" },
-        { "label": "Armas", "icon": "🎯", "action": "v_power_toggle_weapons" }
+        { "label": "Energía", "icon": "⚡", "internal": "power" },
+        { "label": "Componentes", "icon": "🧩", "internal": "components" }
       ]
     },
     {
       "name": "Nave",
       "buttons": [
-        { "label": "Flight Ready", "icon": "🛫", "action": "v_flightready" },
+        { "label": "HUD", "icon": "📊", "internal": "hud" },
+        { "label": "Minería", "icon": "⛏", "internal": "mining" },
+        { "label": "Salvage", "icon": "♻", "internal": "salvage" },
+        { "label": "Escáner", "icon": "🔎", "internal": "scanner" },
+        { "label": "Luces", "icon": "💡", "action": "v_lights" },
         { "label": "Tren", "icon": "🛬", "action": "v_toggle_landing_system" },
-        { "label": "VTOL", "icon": "🚀", "action": "v_vtol_toggle" },
-        { "label": "Cuántico", "icon": "🌌", "action": "v_toggle_qdrive_engagement" },
-        { "label": "Ping", "icon": "📡", "action": "v_invoke_ping" }
-      ]
-    },
-    {
-      "name": "Jugador",
-      "buttons": [
-        { "label": "MobiGlas", "icon": "📱", "action": "mobiglas" },
-        { "label": "Starmap", "icon": "🗺", "action": "v_starmap" },
-        { "label": "Linterna", "icon": "🔆", "action": "toggle_flashlight" }
-      ]
-    },
-    {
-      "name": "Emotes",
-      "buttons": [
-        { "label": "Saludo", "icon": "🫡", "action": "emote_salute" },
-        { "label": "Saludar", "icon": "👋", "action": "emote_wave" },
-        { "label": "Bailar", "icon": "🕺", "action": "emote_dance" },
-        { "label": "Reír", "icon": "😂", "action": "emote_laugh" }
-      ]
-    },
-    {
-      "name": "Companion",
-      "buttons": [
-        { "label": "Escanear", "icon": "🔎", "internal": "scan" },
-        { "label": "Refinería", "icon": "⛏", "internal": "refinery" },
-        { "label": "HUD", "icon": "📊", "internal": "hud" }
+        { "label": "VTOL", "icon": "🚀", "action": "v_vtol_toggle" }
       ]
     }
   ]

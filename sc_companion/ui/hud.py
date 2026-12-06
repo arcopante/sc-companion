@@ -15,9 +15,16 @@ from PySide6.QtWidgets import (
 )
 
 from .drag import DraggableWindow
+from .format import (
+    fmt as _fmt,
+    fraction_percent as _fraction_percent,
+    percent_text as _percent_text,
+    ratio_percent as _ratio_percent,
+    ratio_text as _ratio_text,
+)
 from .style import HUD_STYLE
 
-_CAPTION_WIDTH = 58
+_CAPTION_WIDTH = 64
 
 
 class GaugeRow(QWidget):
@@ -153,8 +160,8 @@ class HudPanel(DraggableWindow, QWidget):
 
         # Barras
         self._gauges = {
-            "hydrogen": GaugeRow("H₂", "#4cc2ff"),
-            "quantum": GaugeRow("QT", "#a78bfa"),
+            "hydrogen": GaugeRow("H₂ fuel", "#4cc2ff"),
+            "quantum": GaugeRow("QT fuel", "#a78bfa"),
             "shields": GaugeRow("SHLD", "#38bdf8"),
             "hull": GaugeRow("CASCO", "#f59e0b"),
             "boost": GaugeRow("BOOST", "#34d399"),
@@ -321,49 +328,3 @@ class HudPanel(DraggableWindow, QWidget):
         else:
             super().keyPressEvent(event)
 
-
-# --- Formato ----------------------------------------------------------------
-def _fmt(value: float | None, unit: str = "", digits: int = 0, signed: bool = False) -> str | None:
-    if value is None:
-        return None
-    number = f"{value:+,.{digits}f}" if signed else f"{value:,.{digits}f}"
-    return f"{number.replace(',', '.')}{unit}"
-
-
-def _ratio_text(
-    current: float | None,
-    maximum: float | None,
-    unit: str = "",
-    digits: int = 0,
-) -> str | None:
-    if current is None:
-        return None
-    if maximum:
-        suffix = f" {unit}" if unit else ""
-        return f"{current:.{digits}f} / {maximum:.{digits}f}{suffix}"
-    suffix = f" {unit}" if unit else ""
-    return f"{current:.{digits}f}{suffix}"
-
-
-def _ratio_percent(current: float | None, maximum: float | None) -> float | None:
-    if current is None:
-        return None
-    if maximum:
-        return current / maximum * 100.0
-    return None
-
-
-def _fraction_percent(value: float | None) -> float | None:
-    """Normaliza un valor 0..1 (formato habitual de CIG) a porcentaje."""
-    if value is None:
-        return None
-    if 0.0 <= value <= 1.5:
-        return value * 100.0
-    return value
-
-
-def _percent_text(value: float | None) -> str:
-    if value is None:
-        return "—"
-    normalized = _fraction_percent(value)
-    return "—" if normalized is None else f"{normalized:.0f}%"

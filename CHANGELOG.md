@@ -14,6 +14,20 @@ versionado [SemVer](https://semver.org/lang/es/).
   widgets hijos. Los botones quedan fuera del filtro y siguen respondiendo a sus clics.
 - Pruebas del snapshot (`tests/test_state.py`): temperatura corporal, tolerancia a
   campos no declarados y robustez de `copy()`.
+- Ventanas auxiliares (`ui/panels.py`): **Energía** (sistemas de energía de la nave) y
+  **Componentes** (escudos, casco, combustible, tren, VTOL y estado de aterrizaje).
+  Son frameless, arrastrables y su **✕** solo las oculta.
+- El HUD muestra ahora las etiquetas explícitas **H₂ fuel** y **QT fuel**.
+- Grupos nuevos de la barra: **Sistemas** (Energía, Componentes) y **Nave** (HUD,
+  Minería, Salvage, Escáner, Luces, Tren, VTOL). Los marcadores Minería, Salvage y
+  Escáner abren una ventana vacía a la espera de implementación.
+- Decodificación del estado de cada sistema de energía (`power_systems`) a partir del
+  grupo `power` del frame.
+
+### Cambiado
+
+- Se eliminan los grupos **Jugador**, **Emotes** y **Companion**: sus botones no
+  hacían nada (o eran marcadores) y ya no aparecen en la barra.
 
 ### Corregido
 

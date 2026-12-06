@@ -16,7 +16,7 @@ altitud, rumbo, boost, vitals del jugador…).
 - ✅ Cliente de telemetría (lectura en vivo por gRPC, reconexión con backoff).
 - ✅ Decodificador tolerante del wire format (sin depender de un `.proto`).
 - ✅ Cliente de acciones (`TriggerGameAction` / `ListTriggerableActions`).
-- ✅ Barra de botones frameless con grupos: Sistemas, Nave, Jugador, Emotes, Companion.
+- ✅ Barra de botones frameless con grupos: Sistemas y Nave.
 - ✅ HUD ampliado: velocidad, H₂, cuántico, escudos, casco, boost, G, altitud,
   altura radar, velocidad vertical, rumbo, densidad atmosférica y vitals del jugador.
 - ✅ Herramienta `--probe` para volcar y verificar el esquema del juego.
@@ -93,8 +93,9 @@ Controles de la ventana:
   panel (los botones siguen respondiendo a sus clics).
 - **✕** cierra la barra; en el HUD, **✕** lo oculta (se reabre con el botón **HUD**).
 - **Esc** cierra la barra / oculta el HUD.
-- Botones: cada uno envía su acción al juego. Los botones "Companion"
-  (Escanear / Refinería) son marcadores pendientes; **HUD** muestra u oculta el panel.
+- Botones: los de acción (Luces, Tren, VTOL) envían su orden al juego; los internos
+  abren ventanas (HUD, Energía, Componentes) o marcadores pendientes (Minería,
+  Salvage, Escáner). El **✕** de cada ventana auxiliar solo la oculta.
 
 Para personalizar los botones, edita
 `sc_companion/data/default_actions.json`.

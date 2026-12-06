@@ -40,12 +40,23 @@ class ButtonBar(DraggableWindow, QWidget):
     por lo que la ventana sigue siendo independiente y arrastrable.
     """
 
-    def __init__(self, telemetry, actions, mock: bool = False, hud=None):
+    def __init__(
+        self,
+        telemetry,
+        actions,
+        mock: bool = False,
+        hud=None,
+        windows: dict[str, QWidget] | None = None,
+    ):
         super().__init__()
         self.telemetry = telemetry
         self.actions = actions
         self.mock = mock
         self.hud = hud
+        # Ventanas que abren los botones internos (HUD, energía, componentes…).
+        self.windows = dict(windows or {})
+        if hud is not None:
+            self.windows.setdefault("hud", hud)
 
         self.setObjectName("root")
         self.setWindowTitle(APP_NAME)
@@ -161,14 +172,15 @@ class ButtonBar(DraggableWindow, QWidget):
         self._flash("✔" if ok else "✖", action_name)
 
     def _internal(self, name: str) -> None:
-        if name == "hud" and self.hud is not None:
-            visible = not self.hud.isVisible()
-            self.hud.setVisible(visible)
-            if visible:
-                self.hud.raise_()
-            self._flash("•", f"HUD {'visible' if visible else 'oculto'}")
+        window = self.windows.get(name)
+        if window is None:
+            self._flash("•", f"{name} (pendiente)")
             return
-        self._flash("•", f"{name} (pendiente)")
+        visible = not window.isVisible()
+        window.setVisible(visible)
+        if visible:
+            window.raise_()
+        self._flash("•", f"{name} {'visible' if visible else 'oculto'}")
 
     def _flash(self, prefix: str, text: str) -> None:
         self._status.setText(f"{prefix} {text}")

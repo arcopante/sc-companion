@@ -22,6 +22,7 @@ from ..telemetry.actions import ActionClient, MockActionClient
 from ..telemetry.client import TelemetryClient
 from .button_bar import ButtonBar
 from .hud import HudPanel
+from .panels import ComponentsPanel, PlaceholderPanel, PowerPanel
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -85,12 +86,22 @@ def run(argv: list[str] | None = None) -> int:
         telemetry.start()
 
     hud = HudPanel(telemetry, mock=args.mock)
-    window = ButtonBar(telemetry, actions, mock=args.mock, hud=hud)
+    windows = {
+        "hud": hud,
+        "power": PowerPanel(telemetry, mock=args.mock),
+        "components": ComponentsPanel(telemetry, mock=args.mock),
+        "mining": PlaceholderPanel("Minería", telemetry, mock=args.mock),
+        "salvage": PlaceholderPanel("Salvage", telemetry, mock=args.mock),
+        "scanner": PlaceholderPanel("Escáner", telemetry, mock=args.mock),
+    }
+    window = ButtonBar(
+        telemetry, actions, mock=args.mock, hud=hud, windows=windows
+    )
 
     window.show()
     if not args.no_hud:
         hud.show()
-    _place_windows(app, window, hud)
+    _place_windows(app, window, hud, windows)
 
     app.aboutToQuit.connect(actions.close)
     if telemetry is not None:
@@ -99,8 +110,13 @@ def run(argv: list[str] | None = None) -> int:
     return app.exec()
 
 
-def _place_windows(app: QApplication, bar: ButtonBar, hud: HudPanel) -> None:
-    """Coloca la barra abajo al centro y el HUD arriba a la derecha."""
+def _place_windows(
+    app: QApplication,
+    bar: ButtonBar,
+    hud: HudPanel,
+    windows: dict[str, object],
+) -> None:
+    """Coloca la barra abajo al centro y las ventanas auxiliares a la derecha."""
     screen = app.primaryScreen()
     if screen is None:
         return
@@ -117,6 +133,16 @@ def _place_windows(app: QApplication, bar: ButtonBar, hud: HudPanel) -> None:
         area.right() - hud.width() - 24,
         area.top() + 24,
     )
+
+    # Debajo del HUD, en columna, para que no se tapen entre ellas.
+    y = area.top() + 24
+    for name in ("power", "components", "mining", "salvage", "scanner"):
+        panel = windows.get(name)
+        if panel is None:
+            continue
+        panel.adjustSize()
+        panel.move(area.right() - panel.width() - 24, y)
+        y += panel.sizeHint().height() + 12
 
 
 def probe(endpoint: Endpoint) -> int:
