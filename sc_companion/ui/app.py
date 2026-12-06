@@ -86,6 +86,10 @@ def run(argv: list[str] | None = None) -> int:
         telemetry = TelemetryClient(endpoint)
         telemetry.start()
 
+    # En 4.x el juego solo expone telemetría: los comandos llegaron en 5.0.
+    # Se comprueba una vez para desactivar los botones con un aviso claro.
+    actions_supported = actions.probe()
+
     hud = HudPanel(telemetry, mock=args.mock)
     log = MessageLog()
     windows = {
@@ -104,6 +108,7 @@ def run(argv: list[str] | None = None) -> int:
         hud=hud,
         windows=windows,
         log=log,
+        actions_supported=actions_supported,
     )
 
     window.show()

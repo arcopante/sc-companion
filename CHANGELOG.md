@@ -40,6 +40,10 @@ versionado [SemVer](https://semver.org/lang/es/).
 
 ### Corregido
 
+- Los botones de acción no hacían nada en Star Citizen 4.x: el juego solo
+  implementa telemetría y devuelve `UNIMPLEMENTED` para `TriggerGameAction` y
+  `ListTriggerableActions` (los comandos llegaron en 5.0). Ahora la app lo detecta
+  al arrancar y desactiva Luces, Tren y VTOL con el aviso "requiere Star Citizen 5.0+".
 - La pantalla de energía marcaba todos los sistemas como apagados: se interpretaba
   como on/off un varint del submenú `power` que no es ese estado. Ahora solo se
   aceptan cargas en float y, sin datos, se muestra un aviso.

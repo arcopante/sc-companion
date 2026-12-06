@@ -35,6 +35,10 @@ class ActionClient:
 
     def __init__(self, endpoint: Endpoint):
         self.endpoint = endpoint
+        # None = sin comprobar, True = el juego acepta acciones, False = no las
+        # implementa (por ejemplo, Star Citizen 4.x: llegaron en 5.0).
+        self.supported: bool | None = None
+        self._warned = False
         self._channel = grpc.insecure_channel(endpoint.address)
         self._trigger = self._channel.unary_unary(
             METHOD_TRIGGER_GAME_ACTION,
@@ -47,17 +51,51 @@ class ActionClient:
             response_deserializer=_IDENTITY,
         )
 
+    def probe(self, timeout: float = 2.0) -> bool | None:
+        """Comprueba si el juego implementa la API de acciones.
+
+        Devuelve ``False`` solo cuando el servidor responde ``UNIMPLEMENTED``
+        (versiones anteriores a 5.0). Si no se puede contactar, deja el estado
+        como desconocido para reintentarlo cuando arranque el juego.
+        """
+        if self.supported is not None:
+            return self.supported
+        try:
+            self._list(b"", timeout=timeout)
+        except grpc.RpcError as exc:
+            if exc.code() == grpc.StatusCode.UNIMPLEMENTED:
+                self._mark_unsupported()
+            return self.supported
+        else:
+            self.supported = True
+        return self.supported
+
     def trigger(self, action_name: str, hold_ms: int = 0) -> bool:
+        if self.supported is False:
+            return False
         payload = encode_string(ACTION_NAME_FIELD, action_name)
         if hold_ms > 0:
             payload += encode_int(HOLD_MS_FIELD, hold_ms)
         try:
             self._trigger(payload, timeout=3.0)
+            self.supported = True
             return True
         except grpc.RpcError as exc:
+            if exc.code() == grpc.StatusCode.UNIMPLEMENTED:
+                self._mark_unsupported()
+                return False
             details = exc.details() if hasattr(exc, "details") else str(exc)
             log.warning("acción %r falló: %s", action_name, details)
             return False
+
+    def _mark_unsupported(self) -> None:
+        self.supported = False
+        if not self._warned:
+            self._warned = True
+            log.warning(
+                "El juego no implementa la API de acciones (llegó en Star Citizen "
+                "5.0); los comandos no están disponibles en esta versión."
+            )
 
     def list_actions(self) -> list[str]:
         try:
@@ -80,6 +118,10 @@ class MockActionClient:
 
     def __init__(self) -> None:
         self.triggered: list[tuple[str, int]] = []
+        self.supported: bool | None = True
+
+    def probe(self, timeout: float = 2.0) -> bool | None:
+        return self.supported
 
     def trigger(self, action_name: str, hold_ms: int = 0) -> bool:
         self.triggered.append((action_name, hold_ms))

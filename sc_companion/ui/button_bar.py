@@ -49,11 +49,14 @@ class ButtonBar(DraggableWindow, QWidget):
         hud=None,
         windows: dict[str, QWidget] | None = None,
         log: MessageLog | None = None,
+        actions_supported: bool | None = None,
     ):
         super().__init__()
         self.telemetry = telemetry
         self.actions = actions
         self.mock = mock
+        self._actions_supported = actions_supported
+        self._action_buttons: list[QPushButton] = []
         self.hud = hud
         self._log = log if log is not None else MessageLog()
         self._last_status: str | None = None
@@ -73,6 +76,11 @@ class ButtonBar(DraggableWindow, QWidget):
         self.setAttribute(Qt.WA_QuitOnClose, True)
 
         self._build()
+        if actions_supported is False:
+            self._log.add(
+                "Comandos desactivados: este juego no implementa la API de "
+                "acciones (requiere Star Citizen 5.0+)"
+            )
         self.resize(self.sizeHint())
 
         self._timer = QTimer(self)
@@ -160,9 +168,12 @@ class ButtonBar(DraggableWindow, QWidget):
         hold_ms = int(spec.get("hold_ms", 0))
 
         if action:
+            self._action_buttons.append(button)
             button.clicked.connect(
                 lambda _checked=False, a=action, h=hold_ms: self._trigger(a, h)
             )
+            if self._actions_supported is False:
+                self._disable_action_button(button)
         elif internal:
             button.clicked.connect(
                 lambda _checked=False, i=internal: self._internal(i)
@@ -173,8 +184,32 @@ class ButtonBar(DraggableWindow, QWidget):
 
     # -- Comportamiento ------------------------------------------------------
     def _trigger(self, action_name: str, hold_ms: int) -> None:
+        if self._actions_supported is False:
+            self._disable_actions()
+            return
         ok = self.actions.trigger(action_name, hold_ms)
+        if getattr(self.actions, "supported", None) is False:
+            self._disable_actions()
+            return
         self._flash("✔" if ok else "✖", action_name)
+
+    def _disable_action_button(self, button: QPushButton) -> None:
+        button.setEnabled(False)
+        tip = button.toolTip()
+        if "5.0" not in tip:
+            button.setToolTip(f"{tip} · requiere Star Citizen 5.0+")
+
+    def _disable_actions(self) -> None:
+        """Marca los comandos como no disponibles y avisa una sola vez."""
+        first = self._actions_supported is not False
+        self._actions_supported = False
+        for button in self._action_buttons:
+            self._disable_action_button(button)
+        if first:
+            self._log.add(
+                "Comandos no disponibles: este juego no implementa la API de "
+                "acciones (requiere Star Citizen 5.0+)"
+            )
 
     def _internal(self, name: str) -> None:
         window = self.windows.get(name)

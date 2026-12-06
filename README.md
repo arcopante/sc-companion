@@ -98,6 +98,9 @@ Controles de la ventana:
 - Botones: los de acción (Luces, Tren, VTOL) envían su orden al juego; los internos
   abren ventanas (HUD, Energía, Componentes) o marcadores pendientes (Minería,
   Salvage, Escáner). El **✕** de cada ventana auxiliar solo la oculta.
+- Los comandos necesitan **Star Citizen 5.0+**. En 4.x el juego solo expone la
+  telemetría: la app lo detecta y deja esos botones desactivados con el aviso
+  "requiere Star Citizen 5.0+".
 
 Para personalizar los botones, edita
 `sc_companion/data/default_actions.json`.
