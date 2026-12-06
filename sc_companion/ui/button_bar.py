@@ -6,7 +6,7 @@ import json
 import logging
 from importlib import resources
 
-from PySide6.QtCore import QPoint, Qt, QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..config import APP_NAME
+from .drag import DraggableWindow
 from .style import STYLE
 
 log = logging.getLogger(__name__)
@@ -30,7 +31,7 @@ def load_action_groups() -> list[dict]:
     return data.get("groups", [])
 
 
-class ButtonBar(QWidget):
+class ButtonBar(DraggableWindow, QWidget):
     """Ventana compacta con la barra de acciones.
 
     El modo overlay (frameless, siempre visible) se aplica en todas las
@@ -44,7 +45,6 @@ class ButtonBar(QWidget):
         self.actions = actions
         self.mock = mock
         self.hud = hud
-        self._drag_pos: QPoint | None = None
 
         self.setObjectName("root")
         self.setWindowTitle(APP_NAME)
@@ -95,6 +95,8 @@ class ButtonBar(QWidget):
         quit_button.setToolTip("Cerrar sc-companion")
         quit_button.clicked.connect(self.close)
         row.addWidget(quit_button)
+
+        self.install_drag_targets(panel)
 
         self.setStyleSheet(STYLE)
 
@@ -198,22 +200,7 @@ class ButtonBar(QWidget):
             )
         self._status.setText(" · ".join(parts))
 
-    # -- Arrastre de ventana frameless --------------------------------------
-    def mousePressEvent(self, event) -> None:  # noqa: N802 - API Qt
-        if event.button() == Qt.LeftButton:
-            self._drag_pos = (
-                event.globalPosition().toPoint() - self.frameGeometry().topLeft()
-            )
-            event.accept()
-
-    def mouseMoveEvent(self, event) -> None:  # noqa: N802 - API Qt
-        if self._drag_pos is not None and event.buttons() & Qt.LeftButton:
-            self.move(event.globalPosition().toPoint() - self._drag_pos)
-            event.accept()
-
-    def mouseReleaseEvent(self, event) -> None:  # noqa: N802 - API Qt
-        self._drag_pos = None
-
+    # -- Teclado -------------------------------------------------------------
     def keyPressEvent(self, event) -> None:  # noqa: N802 - API Qt
         if event.key() == Qt.Key_Escape:
             self.close()

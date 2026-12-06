@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPoint, Qt, QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QFrame,
     QGridLayout,
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from .drag import DraggableWindow
 from .style import HUD_STYLE
 
 _CAPTION_WIDTH = 58
@@ -64,7 +65,7 @@ class GaugeRow(QWidget):
         self._bar.setToolTip(f"{text} ({clamped:.0f}%)")
 
 
-class HudPanel(QWidget):
+class HudPanel(DraggableWindow, QWidget):
     """Panel compacto con estado de nave y jugador."""
 
     _INFO_ROWS = (
@@ -80,12 +81,11 @@ class HudPanel(QWidget):
         super().__init__()
         self.telemetry = telemetry
         self.mock = mock
-        self._drag_pos: QPoint | None = None
+        self._size_signature: tuple[bool, ...] | None = None
 
         self.setWindowTitle("sc-companion · HUD")
-        self.setWindowFlags(
-            Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
-        )
+        self.setWindowFlags(Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool)
+        self.setMouseTracking(True)
         self.setAttribute(Qt.WA_TranslucentBackground, True)
         self.setFixedWidth(360)
 
@@ -194,6 +194,8 @@ class HudPanel(QWidget):
         footer.addStretch(1)
         footer.addWidget(self._uec)
         layout.addLayout(footer)
+
+        self.install_drag_targets(panel)
 
     # -- Datos ---------------------------------------------------------------
     def refresh(self) -> None:
@@ -308,26 +310,11 @@ class HudPanel(QWidget):
         for caption, value in self._info.values():
             widgets.extend((caption, value))
         signature = tuple(widget.isVisibleTo(self) for widget in widgets)
-        if signature != getattr(self, "_size_signature", None):
+        if signature != self._size_signature:
             self._size_signature = signature
             self.adjustSize()
 
-    # -- Arrastre ------------------------------------------------------------
-    def mousePressEvent(self, event) -> None:  # noqa: N802 - API Qt
-        if event.button() == Qt.LeftButton:
-            self._drag_pos = (
-                event.globalPosition().toPoint() - self.frameGeometry().topLeft()
-            )
-            event.accept()
-
-    def mouseMoveEvent(self, event) -> None:  # noqa: N802 - API Qt
-        if self._drag_pos is not None and event.buttons() & Qt.LeftButton:
-            self.move(event.globalPosition().toPoint() - self._drag_pos)
-            event.accept()
-
-    def mouseReleaseEvent(self, event) -> None:  # noqa: N802 - API Qt
-        self._drag_pos = None
-
+    # -- Teclado -------------------------------------------------------------
     def keyPressEvent(self, event) -> None:  # noqa: N802 - API Qt
         if event.key() == Qt.Key_Escape:
             self.hide()

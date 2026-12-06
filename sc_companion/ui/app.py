@@ -67,6 +67,14 @@ def run(argv: list[str] | None = None) -> int:
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(APP_VERSION)
 
+    if app.platformName() == "wayland":
+        logging.getLogger(__name__).info(
+            "Sesión Wayland: el compositor decide la posición de las ventanas y "
+            "QWidget.move() no tiene efecto. El arrastre se delega en el compositor "
+            "(startSystemMove); si no respondiera, ejecuta con QT_QPA_PLATFORM=xcb "
+            "para usar XWayland."
+        )
+
     telemetry: TelemetryClient | None = None
     if args.mock:
         actions = MockActionClient()
